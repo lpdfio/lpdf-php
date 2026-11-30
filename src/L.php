@@ -109,12 +109,14 @@ final class L
     /**
      * Convert a PdfDocument tree to an lpdf XML string.
      *
-     * @throws EngineException On serialisation error.
+     * @param  EngineOptions|null $options  The runner that writes the XML, as an engine's options set it, for a host
+     *                                      whose runner isn't the default one: without them, the default runner.
+     * @throws EngineException On serialisation error, or when the runner can't start.
      */
-    public static function toXml(PdfDocument $doc): string
+    public static function toXml(PdfDocument $doc, ?EngineOptions $options = null): string
     {
         $inputStr = json_encode($doc, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-        $runner = (new EngineOptions())->engineRunner();
+        $runner = ($options ?? new EngineOptions())->engineRunner();
         $payload  = ['method' => 'kit_to_xml', 'key' => '', 'input' => $inputStr];
         $response = $runner->invoke($payload);
         if (!isset($response['xml'])) {
@@ -125,7 +127,7 @@ final class L
     // ── Document / section ─────────────────────────────────────────────────────
 
     /** Build the root document node. */
-    public static function document(?DocumentAttr $attrs = null, array $sections = []): PdfDocument
+    public static function document(?DocumentAttr $attrs = null, array $nodes = []): PdfDocument
     {
         $a = $attrs ?? new DocumentAttr();
         $flatAttrs = self::optionsToAttrs($a, skip: ['assets', 'tokens', 'meta', 'output', 'attachments']);
@@ -149,7 +151,7 @@ final class L
             );
         }
 
-        return new PdfDocument($flatAttrs, $sections);
+        return new PdfDocument($flatAttrs, $nodes);
     }
 
     /**
@@ -164,7 +166,7 @@ final class L
     }
 
     /** Wrap layout nodes into a layout block for use inside {@see section()}, which keeps them inside its margin. */
-    public static function layout(?LayoutAttr $attrs, array $nodes = []): SectionLayout
+    public static function layout(?LayoutAttr $attrs = null, array $nodes = []): SectionLayout
     {
         return new SectionLayout(self::optionsToAttrs($attrs), $nodes);
     }
