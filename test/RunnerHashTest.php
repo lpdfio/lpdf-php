@@ -48,6 +48,7 @@ final class RunnerHashTest extends TestCase
         'showcase-markdown'         => ['images' => ['photo' => 'image-sample.png', 'avatar', 'tall']],
         'showcase-page-clip'        => ['images' => ['photo' => 'image-sample.png', 'avatar', 'tall']],
         'showcase-row-split-image'  => ['images' => ['photo' => 'image-sample.png', 'avatar', 'tall']],
+        'showcase-row-stretch'      => ['images' => ['photo' => 'image-sample.png', 'avatar', 'tall']],
         'showcase-bulk'             => ['data' => true],
         'showcase-chart-data'       => ['data' => true],
         'showcase-chart-lines-data' => ['data' => true],
