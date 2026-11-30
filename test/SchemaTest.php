@@ -12,7 +12,9 @@ use Lpdf\Canvas\TextAtAttr;
 use Lpdf\Canvas\LayerAttr;
 use Lpdf\Canvas\RectAttr;
 use Lpdf\Engine\EngineException;
+use Lpdf\Engine\EngineOptions;
 use Lpdf\Engine\RenderOptions;
+use Lpdf\Engine\Runner;
 use Lpdf\Kit\BuiltinFont;
 use Lpdf\Kit\ColumnFill;
 use Lpdf\Kit\Grow;
@@ -82,6 +84,7 @@ use Lpdf\Markdown\MarkdownH1Attr;
 use Lpdf\Markdown\MarkdownHrAttr;
 use Lpdf\Markdown\MarkdownQuoteAttr;
 use Lpdf\Markdown\MarkdownStylesAttr;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** The builders write the schema's names, and what they build renders like the XML it converts to. */
@@ -178,6 +181,52 @@ final class SchemaTest extends TestCase
 
         self::assertSame('Times-Roman', $json['attrs']['font']);
         self::assertTrue($json['attrs']['debug']);
+    }
+
+    public function testADocumentTakesItsSectionsAsNodes(): void
+    {
+        $section = L::section(null, [L::layout()]);
+        $byPosition = $this->json(L::document(new DocumentAttr(size: 'A4'), [$section]));
+        $byName = $this->json(L::document(new DocumentAttr(size: 'A4'), nodes: [$section]));
+
+        self::assertSame($byPosition, $byName);
+        self::assertSame(['section'], array_column($byName['nodes'], 'type'));
+    }
+
+    public function testALayoutNeedsNoAttributes(): void
+    {
+        self::assertSame(['type' => 'layout', 'attrs' => [], 'nodes' => []], $this->json(L::layout()));
+        self::assertSame(
+            [['type' => 'text', 'attrs' => [], 'nodes' => ['hi']]],
+            $this->json(L::layout(nodes: [L::text(null, ['hi'])]))['nodes'],
+        );
+    }
+
+    // -- XML ------------------------------------------------------------------------------------
+
+    /** @return array<string, array{string}> */
+    public static function runners(): array
+    {
+        return RunnerSupport::runners();
+    }
+
+    #[DataProvider('runners')]
+    public function testToXmlWritesTheSameXmlThroughTheRunnerOfTheEngineOptions(string $runner): void
+    {
+        RunnerSupport::need($runner);
+        $built = L::document(new DocumentAttr(size: 'A4'), [L::section(null, [L::layout(null, [L::text(null, ['x'])])])]);
+
+        self::assertSame(L::toXml($built), L::toXml($built, new EngineOptions(runner: $runner)));
+    }
+
+    public function testToXmlRunsOnTheRunnerOfTheEngineOptionsWhereTheDefaultWouldWork(): void
+    {
+        $built = L::document(null, [L::section(null, [L::layout()])]);
+        self::assertStringContainsString('<section>', L::toXml($built));
+
+        $this->expectException(EngineException::class);
+        $this->expectExceptionMessage("Lpdf could not start '/no/such/wasmtime' to render (");
+        L::toXml($built, new EngineOptions(runner: Runner::Wasm, wasmRunner: '/no/such/wasmtime'));
     }
 
     // -- Rendering -------------------------------------------------------------------------------
