@@ -32,15 +32,11 @@ final readonly class ImgAttr
          * to the next line; in a column it takes the full width.
          */
         public ?string $width = null,
-        public ?string $font = null,
-        public ?string $fontSize = null,
-        public ?string $gap = null,
         public ?string $padding = null,
         public ?string $background = null,
         public ?string $border = null,
         public ?string $radius = null,
         public ?string $paginate = null,
-        public ?bool $debug = null,
         /**
          * Puts the element, and everything in it, in an optional content group, which the viewer
          * shows or hides. print: printed, and not shown on screen. screen: shown on screen, and not

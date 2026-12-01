@@ -20,9 +20,8 @@ final readonly class RegionAttr
 {
     public function __construct(
         /**
-         * Which edge the region sticks to. top and bottom work. left and right pass validation but
-         * are not implemented yet. inset places the region inside the columns, where top, height,
-         * col and colspan say.
+         * Which edge the region sticks to: top or bottom. inset places the region inside the
+         * columns, where top, height, col and colspan say.
          */
         public string $pin,
         /**
@@ -34,7 +33,6 @@ final readonly class RegionAttr
          * one page before the end.
          */
         public ?string $page = null,
-        public ?string $w = null,
         public ?bool $debug = null,
         /**
          * For pin set to inset: the column the inset starts in, counted from 1 at the left.

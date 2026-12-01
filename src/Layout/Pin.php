@@ -14,7 +14,5 @@ final class Pin
 {
     public const Top = 'top';
     public const Bottom = 'bottom';
-    public const Left = 'left';
-    public const Right = 'right';
     public const Inset = 'inset';
 }

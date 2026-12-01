@@ -22,7 +22,6 @@ final readonly class DividerAttr
          * to the next line; in a column it takes the full width.
          */
         public ?string $width = null,
-        public ?bool $debug = null,
         /**
          * Puts the element, and everything in it, in an optional content group, which the viewer
          * shows or hides. print: printed, and not shown on screen. screen: shown on screen, and not
