@@ -33,7 +33,6 @@ final readonly class FieldAttr
         public ?string $height = null,
         public ?string $background = null,
         public ?string $border = null,
-        public ?bool $debug = null,
         /**
          * Puts the element, and everything in it, in an optional content group, which the viewer
          * shows or hides. print: printed, and not shown on screen. screen: shown on screen, and not

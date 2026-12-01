@@ -118,11 +118,11 @@ final class CanvasTest extends TestCase
         self::assertFalse(method_exists(L::class, 'canvas'));
     }
 
-    public function testSectionWithTitleSerializesAttr(): void
+    public function testSectionWithBackgroundSerializesAttr(): void
     {
-        $json = $this->json(L::section(new SectionAttr(title: 'Cover'), []));
+        $json = $this->json(L::section(new SectionAttr(background: '#eeeeee'), []));
 
-        self::assertSame('Cover', $json['attrs']['title']);
+        self::assertSame('#eeeeee', $json['attrs']['background']);
     }
 
     // -- Region serialisation --------------------------------------------------------------------
