@@ -87,14 +87,14 @@ final readonly class ChartAttr
          * A number the value axis reaches down to at least, which takes it below zero: min="-50".
          * It only widens the axis: a value below it still fits. On a line, whose axis fits its
          * values, min="0" brings the axis down to zero. A sparkline reaches it too, though it draws
-         * no axis. Refused on a pie or a donut, which has no axis.
+         * no axis. Refused on a pie or a donut, whose slices are shares of a whole.
          */
         public ?float $min = null,
         /**
          * A number the value axis reaches at least: max="100" for percentages, or the same max on
          * charts meant to be compared side by side, such as the sparklines of a table. It only
-         * widens the axis: a value above it still fits. Refused on a pie or a donut, which has no
-         * axis.
+         * widens the axis: a value above it still fits. Refused on a pie or a donut, whose slices
+         * are shares of a whole.
          */
         public ?float $max = null,
         /**
