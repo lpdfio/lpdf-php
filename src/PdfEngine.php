@@ -12,6 +12,7 @@ use Lpdf\Engine\MergeOptions;
 use Lpdf\Engine\MergeSource;
 use Lpdf\Engine\RenderOptions;
 use Lpdf\Engine\StampAttr;
+use Lpdf\Engine\StampOptions;
 
 final class PdfEngine
 {
@@ -362,19 +363,21 @@ final class PdfEngine
      * is drawn in its stamp's box, over the pages its `page` names, in the order of `$stamps`.
      *
      * The output is the input, byte for byte, with an incremental update after it, so an owner password and its
-     * permissions stay, and so does a digital signature, for the revision it signed. A PDF/A file stays PDF/A. Without
-     * a license key each stamped page gets the attribution line in its top-right corner. A stamp covers what is under
-     * it and does not remove it: the text under an image can still be selected and found, so a stamp is not a
-     * redaction.
+     * permissions stay. A signed file is an error unless `allowSigned` is set: the bytes its signature covers stay, but
+     * Acrobat shows the signature as invalid, since the stamp changes a page after signing. A PDF/A file stays PDF/A.
+     * Without a license key each stamped page gets the attribution line in its top-right corner. A stamp covers what
+     * is under it and does not remove it: the text under an image can still be selected and found, so a stamp is not
+     * a redaction.
      *
-     * @param  string            $pdf     The bytes of the PDF to stamp.
-     * @param  list<StampAttr>   $stamps  The stamps, drawn in this order.
-     * @return string                     The bytes of the stamped PDF.
-     * @throws EngineException When the input is not a PDF, needs a password to open, or doesn't have a page a stamp
-     *                         names; when an image is not a PNG or a stamp's options are wrong; or past the timeout or
-     *                         the memory cap, or when the engine crashes.
+     * @param  string             $pdf      The bytes of the PDF to stamp.
+     * @param  list<StampAttr>    $stamps   The stamps, drawn in this order.
+     * @param  StampOptions|null  $options  What the stamp does beyond its defaults: `allowSigned`, off when left out.
+     * @return string                       The bytes of the stamped PDF.
+     * @throws EngineException When the input is not a PDF, needs a password to open, is signed without `allowSigned`,
+     *                         or doesn't have a page a stamp names; when an image is not a PNG or a stamp's options are
+     *                         wrong; or past the timeout or the memory cap, or when the engine crashes.
      */
-    public function stamp(string $pdf, array $stamps): string
+    public function stamp(string $pdf, array $stamps, ?StampOptions $options = null): string
     {
         $images = [];
         $names = [];
@@ -388,24 +391,26 @@ final class PdfEngine
                 $names[$stamp->image] = 'stamp-' . count($names);
                 $images[$names[$stamp->image]] = base64_encode($stamp->image);
             }
-            $options = [
+            $fields = [
                 'image' => $names[$stamp->image], 'page' => $stamp->page, 'x' => $stamp->x, 'y' => $stamp->y,
                 'anchor' => $stamp->anchor, 'width' => $stamp->width, 'height' => $stamp->height,
                 'align' => $stamp->align, 'justify' => $stamp->justify, 'scale' => $stamp->scale,
                 'max-grow' => $stamp->maxGrow,
             ];
-            $requestStamps[] = array_filter($options, static fn ($value) => $value !== null);
+            $requestStamps[] = array_filter($fields, static fn ($value) => $value !== null);
         }
+        $options ??= new StampOptions();
 
         $runner = $this->engineRunner();
         $response = $runner->invoke([
-            'method' => 'stamp',
-            'key'    => $this->licenseKey,
+            'method'  => 'stamp',
+            'key'     => $this->licenseKey,
             // See render: without the clock the engine cannot check the key's expiry.
-            'now'    => time(),
-            'pdf'    => base64_encode($pdf),
-            'images' => (object) $images,
-            'stamps' => $requestStamps,
+            'now'     => time(),
+            'pdf'     => base64_encode($pdf),
+            'images'  => (object) $images,
+            'stamps'  => $requestStamps,
+            'options' => ['allow-signed' => $options->allowSigned],
         ]);
 
         if (!isset($response['pdf'])) {

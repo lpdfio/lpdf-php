@@ -6,6 +6,7 @@ namespace Lpdf\Tests;
 
 use Lpdf\Engine\EngineException;
 use Lpdf\Engine\StampAttr;
+use Lpdf\Engine\StampOptions;
 use Lpdf\L;
 use Lpdf\PdfEngine;
 use PHPUnit\Framework\TestCase;
@@ -86,5 +87,47 @@ final class StampTest extends TestCase
         (new PdfEngine())->stamp(self::pdf(1), [
             new StampAttr(image: "\xFF\xD8\xFF\xE0\0\0", page: '1', x: '0pt', y: '0pt', width: '10pt', height: '10pt'),
         ]);
+    }
+
+    public function testASignedPdfIsAnEngineErrorUnlessAllowSignedIsSet(): void
+    {
+        $pdf = self::certifiedPdf();
+        $stamps = [new StampAttr(image: self::png(10, 10), page: '1', anchor: 'center', width: '50pt', height: '50pt')];
+        try {
+            (new PdfEngine())->stamp($pdf, $stamps);
+            $this->fail('a signed PDF was stamped without allowSigned');
+        } catch (EngineException $e) {
+            $this->assertStringContainsString(
+                'the PDF is signed, and Acrobat shows a signature as invalid once a stamp has changed a page after '
+                    . 'signing: set the allow-signed option to stamp it anyway',
+                $e->getMessage(),
+            );
+        }
+        $out = (new PdfEngine())->stamp($pdf, $stamps, new StampOptions(allowSigned: true));
+        $this->assertSame($pdf, substr($out, 0, strlen($pdf)));
+        $this->assertStringContainsString('/LpdfStamp0 Do', substr($out, strlen($pdf)));
+    }
+
+    /**
+     * A PDF of one blank page that is certified: its catalog's `/Perms` holds a `/DocMDP` signature, so the engine
+     * counts it as signed.
+     */
+    private static function certifiedPdf(): string
+    {
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R /Perms << /DocMDP << /Type /Sig >> >> >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
+        ];
+        $text = "%PDF-1.7\n";
+        $offsets = '';
+        foreach ($objects as $i => $object) {
+            $offsets .= sprintf("%010d 00000 n \n", strlen($text));
+            $text .= ($i + 1) . " 0 obj\n{$object}\nendobj\n";
+        }
+        $xref = strlen($text);
+        $size = count($objects) + 1;
+        return $text . "xref\n0 {$size}\n0000000000 65535 f \n{$offsets}"
+            . "trailer\n<< /Size {$size} /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF\n";
     }
 }
