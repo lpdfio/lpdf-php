@@ -20,12 +20,14 @@ final readonly class ChartCategoryAttr
         /**
          * The category's label, under its bars or its point, or beside the bars with
          * direction="horizontal", or in the legend of a pie or a donut, before the slice's share.
+         * Refused in a sparkline, which writes no label.
          */
         public ?string $label = null,
         /**
          * The color of the category's bar, in a bar chart of one series, where the series' color is
          * the default, or of its slice in a pie or a donut, where the default is the next color of
-         * the palette.
+         * the palette. Refused on any other kind, and in a bar chart of two series or more, whose
+         * bars take the colors of their series.
          */
         public ?string $color = null,
     ) {}
