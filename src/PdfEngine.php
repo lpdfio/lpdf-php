@@ -519,7 +519,7 @@ final class PdfEngine
      * @return list<string>                 The bytes of each piece's PDF, in order.
      * @throws EngineException When `$pages` is less than 1 or makes more than 10,000 pieces; when the file is refused
      *                         as `split` refuses it; or past the timeout or the memory cap, or when the engine
-     *                         crashes. The message names the file.
+     *                         crashes. A refusal's message names the file.
      */
     public function splitEvery(PdfSource $source, int $pages, ?SplitOptions $options = null): array
     {
