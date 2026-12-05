@@ -77,7 +77,8 @@ final class FfiRunner implements EngineRunner
         }
         // A panic in the engine, which it caught: a bug, reported as the crash of wasmtime's engine is.
         if (($response['crashed'] ?? false) === true) {
-            throw new EngineException(EngineException::CRASHED, 0, new \RuntimeException((string) $response['error']));
+            $cause = new \RuntimeException((string) $response['error']);
+            throw EngineException::crashed((string) ($payload['method'] ?? ''), $cause);
         }
         if (isset($response['error'])) {
             throw new EngineException("lpdf render error: {$response['error']}");

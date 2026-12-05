@@ -128,7 +128,7 @@ final readonly class WasmRunner implements EngineRunner
         // that did before the cap stopped the render. Each render runs a process of its own, so the next one starts on
         // a fresh engine.
         if ($exitCode !== 0 && str_contains($err, 'wasm trap')) {
-            throw new EngineException(EngineException::CRASHED, 0, new \RuntimeException(trim($err)));
+            throw EngineException::crashed((string) ($payload['method'] ?? ''), new \RuntimeException(trim($err)));
         }
 
         // Before PHP 8.3, proc_open starts the program in a child process, which exits with 127 when there is no such

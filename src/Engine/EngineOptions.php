@@ -24,7 +24,7 @@ final readonly class EngineOptions
         public ?int    $timeout    = null,
         /**
          * The megabytes of memory a render may allocate, its data included, before it stops with an EngineException
-         * that names the cap: 1024 when left out, from 1 to 4096.
+         * that names the cap: 1024 when left out, from 1 to 4096. A stamp, a merge and a split have the same cap.
          */
         public ?int    $maxMemoryMb = null,
         /**
