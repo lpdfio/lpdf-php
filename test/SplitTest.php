@@ -113,6 +113,20 @@ final class SplitTest extends TestCase
     }
 
     #[DataProvider('runners')]
+    public function testASignedFileIsRefusedUnlessAllowSignedIsSet(string $runner): void
+    {
+        $signed = new PdfSource(name: 'signed.pdf', pdf: MergeTest::signedPdf());
+        $engine = self::engine($runner);
+
+        $error = $this->engineErrorOf(static fn () => $engine->split($signed, ['1']));
+        $this->assertStringStartsWith('signed.pdf: the file is signed', $error);
+        $this->assertStringEndsWith('set the allow-signed option to split it without the signature', $error);
+
+        $pieces = $engine->split($signed, ['1'], new SplitOptions(allowSigned: true));
+        $this->assertSame([1], array_map(self::pageCount(...), $pieces));
+    }
+
+    #[DataProvider('runners')]
     public function testACountOfPagesUnder1IsAnErrorThatNamesTheFile(string $runner): void
     {
         $one = new PdfSource(name: 'one.pdf', pdf: self::pdf());

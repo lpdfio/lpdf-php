@@ -38,7 +38,7 @@ final class MergeTest extends TestCase
     }
 
     /** A PDF of one empty page whose catalog holds a certifying signature, which is what makes a file signed. */
-    private static function signedPdf(): string
+    public static function signedPdf(): string
     {
         $objects = [
             '<< /Type /Catalog /Pages 2 0 R /Perms << /DocMDP 4 0 R >> >>',
