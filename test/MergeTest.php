@@ -7,7 +7,7 @@ namespace Lpdf\Tests;
 use Lpdf\Engine\EngineException;
 use Lpdf\Engine\EngineOptions;
 use Lpdf\Engine\MergeOptions;
-use Lpdf\Engine\MergeSource;
+use Lpdf\Engine\PdfSource;
 use Lpdf\Engine\RenderOptions;
 use Lpdf\PdfEngine;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -88,8 +88,8 @@ final class MergeTest extends TestCase
     public function testMergeReturnsOnePdfWithThePagesOfTheSourcesInOrder(string $runner): void
     {
         $output = self::engine($runner)->merge([
-            new MergeSource(name: 'a.pdf', pdf: self::pdf(2)),
-            new MergeSource(name: 'b.pdf', pdf: self::pdf(1)),
+            new PdfSource(name: 'a.pdf', pdf: self::pdf(2)),
+            new PdfSource(name: 'b.pdf', pdf: self::pdf(1)),
         ]);
 
         $this->assertStringStartsWith('%PDF-', $output);
@@ -101,9 +101,9 @@ final class MergeTest extends TestCase
     {
         $odd = self::pdf(1);
         $sources = [
-            new MergeSource(name: 'odd.pdf', pdf: $odd),
-            new MergeSource(name: 'even.pdf', pdf: self::pdf(2)),
-            new MergeSource(name: 'odd-again.pdf', pdf: $odd),
+            new PdfSource(name: 'odd.pdf', pdf: $odd),
+            new PdfSource(name: 'even.pdf', pdf: self::pdf(2)),
+            new PdfSource(name: 'odd-again.pdf', pdf: $odd),
         ];
         $engine = self::engine($runner);
 
@@ -115,7 +115,7 @@ final class MergeTest extends TestCase
     public function testAFileThatIsNotAPdfIsAnEngineErrorThatNamesIt(string $runner): void
     {
         $engine = self::engine($runner);
-        $sources = [new MergeSource(name: 'a.pdf', pdf: self::pdf()), new MergeSource(name: 'notes.txt', pdf: 'hello')];
+        $sources = [new PdfSource(name: 'a.pdf', pdf: self::pdf()), new PdfSource(name: 'notes.txt', pdf: 'hello')];
 
         $this->assertSame(
             "notes.txt: the file is not a PDF: it doesn't start with %PDF-",
@@ -138,7 +138,7 @@ final class MergeTest extends TestCase
     public function testAFileWhoseOwnerRestrictsPrintingIsRefusedUnlessAllowRestrictedIsSet(string $runner): void
     {
         $limited = self::pdf(1, '<output encrypt="aes-256" allow="print"/>', new RenderOptions(ownerPassword: 'owner'));
-        $sources = [new MergeSource(name: 'limited.pdf', pdf: $limited)];
+        $sources = [new PdfSource(name: 'limited.pdf', pdf: $limited)];
         $engine = self::engine($runner);
 
         $this->assertSame(
@@ -154,7 +154,7 @@ final class MergeTest extends TestCase
     #[DataProvider('runners')]
     public function testASignedFileIsRefusedUnlessAllowSignedIsSet(string $runner): void
     {
-        $sources = [new MergeSource(name: 'signed.pdf', pdf: self::signedPdf())];
+        $sources = [new PdfSource(name: 'signed.pdf', pdf: self::signedPdf())];
         $engine = self::engine($runner);
 
         $error = $this->engineErrorOf(static fn () => $engine->merge($sources));
@@ -164,11 +164,11 @@ final class MergeTest extends TestCase
         $this->assertSame(1, self::pageCount($engine->merge($sources, new MergeOptions(allowSigned: true))));
     }
 
-    public function testAnItemThatIsNotAMergeSourceThrowsBeforeTheEngineIsAsked(): void
+    public function testAnItemThatIsNotAPdfSourceThrowsBeforeTheEngineIsAsked(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('source 2 is not a MergeSource');
+        $this->expectExceptionMessage('source 2 is not a PdfSource');
 
-        (new PdfEngine())->merge([new MergeSource(name: 'a.pdf', pdf: self::pdf()), ['name' => 'b.pdf']]);
+        (new PdfEngine())->merge([new PdfSource(name: 'a.pdf', pdf: self::pdf()), ['name' => 'b.pdf']]);
     }
 }
