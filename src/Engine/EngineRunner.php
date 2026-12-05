@@ -13,8 +13,8 @@ interface EngineRunner
     /**
      * @param  array<string, mixed> $payload  The request, as the engine reads it.
      * @return array<string, mixed>           The engine's answer.
-     * @throws EngineException On a render error, past the timeout or the memory cap, when the engine crashes, or when
-     *                         the runner can't start.
+     * @throws EngineException With the engine's own message when it refuses the request, past the timeout or the
+     *                         memory cap, when the engine crashes, or when the runner can't start.
      */
     public function invoke(array $payload): array;
 

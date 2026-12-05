@@ -267,7 +267,7 @@ final class CrossIndustryInvoiceTest extends TestCase
     {
         RunnerSupport::need($runner);
         $this->expectException(EngineException::class);
-        $this->expectExceptionMessage("lpdf render error: data-value=\"rechnung:nummr\": 'nummr' is not in the map: the invoice map has nummer");
+        $this->expectExceptionMessage("data-value=\"rechnung:nummr\": 'nummr' is not in the map: the invoice map has nummer");
         LCrossIndustryInvoice::generatePdf(self::engine($runner), self::page('<text data-value="rechnung:nummr">0000</text>'), new GeneratePdfOptions(
             invoiceXml: self::invoice('en16931.xml'), createdOn: self::CREATED_ON, invoiceMap: self::RECHNUNG_MAP,
         ));
@@ -289,7 +289,7 @@ final class CrossIndustryInvoiceTest extends TestCase
         } catch (EngineException $e) {
             // The error names the read, so it is the read that stopped at the engine's cap: read under the default
             // cap, the invoice would fit, and the render would stop at the engine's with the render's error.
-            $this->assertStringStartsWith('lpdf render error: the reading of the invoice needs more memory than its cap of 1 MB', $e->getMessage());
+            $this->assertStringStartsWith('the reading of the invoice needs more memory than its cap of 1 MB', $e->getMessage());
         }
     }
 
@@ -333,7 +333,7 @@ final class CrossIndustryInvoiceTest extends TestCase
     {
         RunnerSupport::need($runner);
         $this->expectException(EngineException::class);
-        $this->expectExceptionMessage('lpdf render error: the reading of the invoice needs more memory than its cap of 1 MB');
+        $this->expectExceptionMessage('the reading of the invoice needs more memory than its cap of 1 MB');
         LCrossIndustryInvoice::extractInvoiceData(self::invoiceOfLines(5_000), new ExtractInvoiceDataOptions(
             engineOptions: new EngineOptions(maxMemoryMb: 1, runner: $runner),
         ));

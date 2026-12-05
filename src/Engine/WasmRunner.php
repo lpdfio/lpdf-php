@@ -40,8 +40,9 @@ final readonly class WasmRunner implements EngineRunner
     /**
      * @param  array<string, mixed> $payload  Already-built request array.
      * @return array<string, mixed>            Decoded response.
-     * @throws EngineException On process or render error, when the engine crashes, when the process runs past the
-     *                         timeout, when the program can't be started, or when it can't create its cache directory.
+     * @throws EngineException With the engine's own message when it refuses the request, when the engine crashes,
+     *                         when the process runs past the timeout, when the program can't be started, or when it
+     *                         can't create its cache directory.
      */
     public function invoke(array $payload): array
     {
@@ -151,7 +152,7 @@ final readonly class WasmRunner implements EngineRunner
         $response = json_decode($out, true, 512, JSON_THROW_ON_ERROR);
 
         if (isset($response['error'])) {
-            throw new EngineException("lpdf render error: {$response['error']}");
+            throw new EngineException((string) $response['error']);
         }
 
         return $response;

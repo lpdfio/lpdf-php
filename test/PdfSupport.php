@@ -16,9 +16,6 @@ use PHPUnit\Framework\Assert;
  */
 final class PdfSupport
 {
-    /** What the runners put before the engine's own message. */
-    public const ERROR_PREFIX = 'lpdf render error: ';
-
     /** A PDF of `$pages` pages, rendered by the engine, with `$output` for its output and the options of the render. */
     public static function pdf(int $pages = 1, string $output = '', ?RenderOptions $options = null): string
     {
@@ -65,14 +62,13 @@ final class PdfSupport
         return new PdfEngine(new EngineOptions(runner: $runner));
     }
 
-    /** The message of the error `$call` throws, without what the runner puts before the engine's own words. */
+    /** The message of the error `$call` throws, the engine's own. */
     public static function engineErrorOf(callable $call): string
     {
         try {
             $call();
         } catch (EngineException $e) {
-            Assert::assertStringStartsWith(self::ERROR_PREFIX, $e->getMessage());
-            return substr($e->getMessage(), strlen(self::ERROR_PREFIX));
+            return $e->getMessage();
         }
         Assert::fail('the call did not throw an EngineException');
     }

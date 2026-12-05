@@ -54,8 +54,8 @@ final class FfiRunner implements EngineRunner
     /**
      * @param  array<string, mixed> $payload  Already-built request array.
      * @return array<string, mixed>            Decoded response.
-     * @throws EngineException On a render error, when the request runs past the timeout or the memory cap, or when the
-     *                         engine panics.
+     * @throws EngineException With the engine's own message when it refuses the request, when the request runs past
+     *                         the timeout or the memory cap, or when the engine panics.
      */
     public function invoke(array $payload): array
     {
@@ -81,7 +81,7 @@ final class FfiRunner implements EngineRunner
             throw EngineException::crashed((string) ($payload['method'] ?? ''), $cause);
         }
         if (isset($response['error'])) {
-            throw new EngineException("lpdf render error: {$response['error']}");
+            throw new EngineException((string) $response['error']);
         }
         return $response;
     }

@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class MemoryTest extends TestCase
 {
-    private const CAP_ERROR = 'lpdf render error: the render needs more memory than its cap of ';
+    private const CAP_ERROR = 'the render needs more memory than its cap of ';
     private const DEPTH_ERROR = 'is nested 101 levels deep, past the limit of 100';
 
     /** @var list<string> */
@@ -155,7 +155,7 @@ final class MemoryTest extends TestCase
                 $this->fail('the render went past the depth limit');
             } catch (EngineException $e) {
                 $this->assertStringContainsString(self::DEPTH_ERROR, $e->getMessage());
-                $this->assertStringStartsWith("lpdf render error: $named", $e->getMessage());
+                $this->assertStringStartsWith($named, $e->getMessage());
             }
         }
     }
