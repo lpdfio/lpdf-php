@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Lpdf\Engine;
 
 /**
- * Thrown when the engine returns a layout or parse error, a render or the reading of an invoice runs past its timeout
- * or its memory cap, or the engine crashes.
+ * Thrown when the engine returns a layout or parse error, a render, a stamp, a merge, a split or the reading of an
+ * invoice runs past its timeout or its memory cap, or the engine crashes.
  */
 final class EngineException extends \RuntimeException
 {

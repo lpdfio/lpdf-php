@@ -16,7 +16,11 @@ final readonly class EngineOptions
     public function __construct(
         public ?string $wasmBinary = null,   // path to .wasm file
         public ?string $wasmRunner = null,   // runner executable name/path
-        /** The seconds a render may run before it stops with an EngineException: 5 when left out, no limit at 0. */
+        /**
+         * The seconds a render may run before it stops with an EngineException: 5 when left out, no limit at 0. A
+         * stamp, a merge and a split have the same limit, and their error names them: `The split timed out after 5
+         * seconds.`
+         */
         public ?int    $timeout    = null,
         /**
          * The megabytes of memory a render may allocate, its data included, before it stops with an EngineException

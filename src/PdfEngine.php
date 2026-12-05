@@ -431,7 +431,8 @@ final class PdfEngine
      *
      * A file that needs a password to open is an error. So is a file whose owner restricts printing or copying, unless
      * `allowRestricted` is set, and a signed file, unless `allowSigned` is set; a form field that has a value and no
-     * stored appearance, and a file that can't be read, are errors too. Each error names the file, by its `name`.
+     * stored appearance, or a value in a form that asks a viewer to redraw its fields (NeedAppearances), and a file
+     * that can't be read, are errors too. Each error names the file, by its `name`.
      * With `doubleSided`, a blank side follows a document that has an odd number of pages. Without a license key each
      * merged page gets the attribution line.
      *
@@ -496,10 +497,12 @@ final class PdfEngine
      *                                      `allowRestricted`, each off when left out.
      * @return list<string>                 The bytes of each piece's PDF, in order.
      * @throws EngineException When no piece is given, or more than 10,000; when a scope can't be read or names a page
-     *                         the file doesn't have, or none; when the file is not a PDF, can't be read, needs a password
-     *                         to open, or is signed or restricted without the option that allows it; when a form field
-     *                         on a piece's page has a value and no stored appearance, which would print blank; or past
-     *                         the timeout or the memory cap, or when the engine crashes.
+     *                         the file doesn't have, or none; when the file is not a PDF, can't be read, needs a
+     *                         password to open, or is signed or restricted without the option that allows it; when a
+     *                         form field on a piece's page has a value and no stored appearance, which would print
+     *                         blank, or a value in a form that asks a viewer to redraw its fields (NeedAppearances),
+     *                         which may print out of date; or past the timeout or the memory cap, or when the engine
+     *                         crashes.
      */
     public function split(PdfSource $source, array $pieces, ?SplitOptions $options = null): array
     {
