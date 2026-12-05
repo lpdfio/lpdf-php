@@ -9,8 +9,9 @@ use Lpdf\Engine\EngineException;
 use Lpdf\Engine\EngineOptions;
 use Lpdf\Engine\EngineRunner;
 use Lpdf\Engine\MergeOptions;
-use Lpdf\Engine\MergeSource;
+use Lpdf\Engine\PdfSource;
 use Lpdf\Engine\RenderOptions;
+use Lpdf\Engine\SplitOptions;
 use Lpdf\Engine\StampAttr;
 use Lpdf\Engine\StampOptions;
 
@@ -430,25 +431,26 @@ final class PdfEngine
      *
      * A file that needs a password to open is an error. So is a file whose owner restricts printing or copying, unless
      * `allowRestricted` is set, and a signed file, unless `allowSigned` is set; a form field that has a value and no
-     * stored appearance, and a file that can't be read, are errors too. Each error names the file, by its `name`.
+     * stored appearance, or a value in a form that asks a viewer to redraw its fields (NeedAppearances), and a file
+     * that can't be read, are errors too. Each error names the file, by its `name`.
      * With `doubleSided`, a blank side follows a document that has an odd number of pages. Without a license key each
      * merged page gets the attribution line.
      *
-     * @param  list<MergeSource>  $sources  The files to merge, in the order of the result.
+     * @param  list<PdfSource>    $sources  The files to merge, in the order of the result.
      * @param  MergeOptions|null  $options  What the merge does beyond its defaults: `allowSigned`, `allowRestricted`
      *                                      and `doubleSided`, each off when left out.
      * @return string                       The bytes of the merged PDF.
      * @throws EngineException When no file is given; when a file is not a PDF, can't be read, needs a password to open,
      *                         is signed or restricted without the option that allows it, or has a form field the merge
      *                         can't draw; or past the timeout or the memory cap, or when the engine crashes.
-     * @throws \InvalidArgumentException When an item of `$sources` is not a MergeSource.
+     * @throws \InvalidArgumentException When an item of `$sources` is not a PdfSource.
      */
     public function merge(array $sources, ?MergeOptions $options = null): string
     {
         $files = [];
         foreach (array_values($sources) as $i => $source) {
-            if (!$source instanceof MergeSource) {
-                throw new \InvalidArgumentException(sprintf('source %d is not a MergeSource', $i + 1));
+            if (!$source instanceof PdfSource) {
+                throw new \InvalidArgumentException(sprintf('source %d is not a PdfSource', $i + 1));
             }
             $files[] = ['name' => $source->name, 'pdf' => base64_encode($source->pdf)];
         }
@@ -478,7 +480,89 @@ final class PdfEngine
         return $bytes;
     }
 
+    /**
+     * Split an existing PDF into a PDF for each page scope of `$pieces`, and return them in order. A scope is written as
+     * a stamp's `page` is: `3`, `2-4`, `1,3,5-last`, `last`, `odd`, `even` or `each`. A piece holds its scope's pages in
+     * the file's order, each once, and pieces may share pages.
+     *
+     * Each piece is made as `merge` makes its pages: each page drawn as it looked, with the annotations that print
+     * flattened, so forms, links and bookmarks are gone. A piece holds only what its pages use, so one page of a long
+     * file comes out small. The file is refused as `merge` refuses one, and every error names it, and the piece and its
+     * scope when it is about one: `contract.pdf: piece 2 (4-9): the PDF has no page 9: it has 5 pages`. A split makes
+     * 10,000 pieces at most. Without a license key each page of each piece gets the attribution line.
+     *
+     * @param  PdfSource          $source   The file to split.
+     * @param  list<string>       $pieces   The page scope of each piece, in the order of the pieces.
+     * @param  SplitOptions|null  $options  What the split does beyond its defaults: `allowSigned` and
+     *                                      `allowRestricted`, each off when left out.
+     * @return list<string>                 The bytes of each piece's PDF, in order.
+     * @throws EngineException When no piece is given, or more than 10,000; when a scope can't be read or names a page
+     *                         the file doesn't have, or none; when the file is not a PDF, can't be read, needs a
+     *                         password to open, or is signed or restricted without the option that allows it; when a
+     *                         form field on a piece's page has a value and no stored appearance, which would print
+     *                         blank, or a value in a form that asks a viewer to redraw its fields (NeedAppearances),
+     *                         which may print out of date; or past the timeout or the memory cap, or when the engine
+     *                         crashes.
+     */
+    public function split(PdfSource $source, array $pieces, ?SplitOptions $options = null): array
+    {
+        return $this->splitBy($source, ['pieces' => array_values($pieces)], $options);
+    }
+
+    /**
+     * Split an existing PDF into pieces of `$pages` pages each, the last one shorter when they don't divide, and return
+     * them in order: `splitEvery($source, 1)` is a PDF for each page. It makes and refuses pieces as `split` does.
+     *
+     * @param  PdfSource          $source   The file to split.
+     * @param  int                $pages    The pages of each piece, 1 or more.
+     * @param  SplitOptions|null  $options  What the split does beyond its defaults, as for `split`.
+     * @return list<string>                 The bytes of each piece's PDF, in order.
+     * @throws EngineException When `$pages` is less than 1 or makes more than 10,000 pieces; when the file is refused
+     *                         as `split` refuses it; or past the timeout or the memory cap, or when the engine
+     *                         crashes. A refusal's message names the file.
+     */
+    public function splitEvery(PdfSource $source, int $pages, ?SplitOptions $options = null): array
+    {
+        return $this->splitBy($source, ['every' => $pages], $options);
+    }
+
     // ── Private helpers ────────────────────────────────────────────────────────
+
+    /**
+     * The engine's `split` of `$source`, cut by `$cut`, its `pieces` or its `every`.
+     *
+     * @param  array<string, mixed>  $cut
+     * @return list<string>
+     */
+    private function splitBy(PdfSource $source, array $cut, ?SplitOptions $options): array
+    {
+        $options ??= new SplitOptions();
+        $response = $this->engineRunner()->invoke([
+            'method'  => 'split',
+            'key'     => $this->licenseKey,
+            // See render: without the clock the engine cannot check the key's expiry.
+            'now'     => time(),
+            'source'  => ['name' => $source->name, 'pdf' => base64_encode($source->pdf)],
+            ...$cut,
+            'options' => [
+                'allow-signed'     => $options->allowSigned,
+                'allow-restricted' => $options->allowRestricted,
+            ],
+        ]);
+
+        if (!isset($response['pdfs']) || !is_array($response['pdfs'])) {
+            throw new EngineException('Unexpected response from the engine.');
+        }
+        $pieces = [];
+        foreach ($response['pdfs'] as $piece) {
+            $bytes = is_string($piece) ? base64_decode($piece, strict: true) : false;
+            if ($bytes === false) {
+                throw new EngineException('Failed to decode base64 PDF response.');
+            }
+            $pieces[] = $bytes;
+        }
+        return $pieces;
+    }
 
     /** The runner this engine renders with, picked by its options the first time it is asked for. */
     private function engineRunner(): EngineRunner

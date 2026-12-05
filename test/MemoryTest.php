@@ -6,8 +6,10 @@ namespace Lpdf\Tests;
 
 use Lpdf\Engine\EngineException;
 use Lpdf\Engine\EngineOptions;
+use Lpdf\Engine\PdfSource;
 use Lpdf\Engine\RenderOptions;
 use Lpdf\Engine\Runner;
+use Lpdf\Engine\StampAttr;
 use Lpdf\Kit\PdfDocument;
 use Lpdf\L;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class MemoryTest extends TestCase
 {
-    private const CAP_ERROR = 'lpdf render error: the render needs more memory than its cap of ';
+    private const CAP_ERROR = 'the render needs more memory than its cap of ';
     private const DEPTH_ERROR = 'is nested 101 levels deep, past the limit of 100';
 
     /** @var list<string> */
@@ -153,7 +155,7 @@ final class MemoryTest extends TestCase
                 $this->fail('the render went past the depth limit');
             } catch (EngineException $e) {
                 $this->assertStringContainsString(self::DEPTH_ERROR, $e->getMessage());
-                $this->assertStringStartsWith("lpdf render error: $named", $e->getMessage());
+                $this->assertStringStartsWith($named, $e->getMessage());
             }
         }
     }
@@ -186,6 +188,39 @@ final class MemoryTest extends TestCase
                 $e->getMessage(),
             );
             $this->assertStringContainsString($trap, (string) $e->getPrevious()?->getMessage());
+        }
+    }
+
+    /** Through `wasmtime`, as the crash of a render: both runners name the work by the request's method alike. */
+    public function testASplitAMergeAndAStampThatCrashNameTheirWorkAndAskForTheirPdfs(): void
+    {
+        RunnerSupport::need(Runner::Wasm);
+        $path = tempnam(sys_get_temp_dir(), 'lpdf-stand-in-');
+        $this->assertIsString($path);
+        file_put_contents($path, '(module (func (export "_start") unreachable))');
+        $this->standIns[] = $path;
+        $engine = L::engine(new EngineOptions(wasmBinary: $path, runner: Runner::Wasm));
+        $source = new PdfSource(name: 'bad.pdf', pdf: '%PDF-');
+        // The stand-in traps before it reads anything, so any bytes stand for the PNG.
+        $stamp = new StampAttr(image: "\x89", page: '1', x: '0pt', y: '0pt', width: '1pt', height: '1pt');
+        $runs = [
+            ['split', 'the PDF', fn () => $engine->split($source, ['1'])],
+            ['split', 'the PDF', fn () => $engine->splitEvery($source, 1)],
+            ['merge', 'the PDFs', fn () => $engine->merge([$source])],
+            ['stamp', 'the PDF', fn () => $engine->stamp('%PDF-', [$stamp])],
+        ];
+
+        foreach ($runs as [$work, $files, $run]) {
+            try {
+                $run();
+                $this->fail("the $work did not crash");
+            } catch (EngineException $e) {
+                $this->assertSame(
+                    "The engine crashed during the $work. This is a bug in Lpdf, or the $work ran out of memory before its "
+                    . "cap stopped it: please report it with $files at https://github.com/lpdfio/lpdf/issues.",
+                    $e->getMessage(),
+                );
+            }
         }
     }
 

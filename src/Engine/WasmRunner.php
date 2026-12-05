@@ -40,8 +40,9 @@ final readonly class WasmRunner implements EngineRunner
     /**
      * @param  array<string, mixed> $payload  Already-built request array.
      * @return array<string, mixed>            Decoded response.
-     * @throws EngineException On process or render error, when the engine crashes, when the process runs past the
-     *                         timeout, when the program can't be started, or when it can't create its cache directory.
+     * @throws EngineException With the engine's own message when it refuses the request, when the engine crashes,
+     *                         when the process runs past the timeout, when the program can't be started, or when it
+     *                         can't create its cache directory.
      */
     public function invoke(array $payload): array
     {
@@ -128,7 +129,7 @@ final readonly class WasmRunner implements EngineRunner
         // that did before the cap stopped the render. Each render runs a process of its own, so the next one starts on
         // a fresh engine.
         if ($exitCode !== 0 && str_contains($err, 'wasm trap')) {
-            throw new EngineException(EngineException::CRASHED, 0, new \RuntimeException(trim($err)));
+            throw EngineException::crashed((string) ($payload['method'] ?? ''), new \RuntimeException(trim($err)));
         }
 
         // Before PHP 8.3, proc_open starts the program in a child process, which exits with 127 when there is no such
@@ -151,7 +152,7 @@ final readonly class WasmRunner implements EngineRunner
         $response = json_decode($out, true, 512, JSON_THROW_ON_ERROR);
 
         if (isset($response['error'])) {
-            throw new EngineException("lpdf render error: {$response['error']}");
+            throw new EngineException((string) $response['error']);
         }
 
         return $response;
