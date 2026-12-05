@@ -10,8 +10,8 @@ use Lpdf\Engine\EngineOptions;
 use Lpdf\Engine\EngineRunner;
 use Lpdf\Engine\MergeOptions;
 use Lpdf\Engine\PdfSource;
-use Lpdf\Engine\SplitOptions;
 use Lpdf\Engine\RenderOptions;
+use Lpdf\Engine\SplitOptions;
 use Lpdf\Engine\StampAttr;
 use Lpdf\Engine\StampOptions;
 
