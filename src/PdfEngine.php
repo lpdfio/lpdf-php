@@ -497,8 +497,9 @@ final class PdfEngine
      * @return list<string>                 The bytes of each piece's PDF, in order.
      * @throws EngineException When no piece is given, or more than 10,000; when a scope can't be read or names a page
      *                         the file doesn't have, or none; when the file is not a PDF, can't be read, needs a password
-     *                         to open, or is signed or restricted without the option that allows it; or past the timeout
-     *                         or the memory cap, or when the engine crashes.
+     *                         to open, or is signed or restricted without the option that allows it; when a form field
+     *                         on a piece's page has a value and no stored appearance, which would print blank; or past
+     *                         the timeout or the memory cap, or when the engine crashes.
      */
     public function split(PdfSource $source, array $pieces, ?SplitOptions $options = null): array
     {
