@@ -7,8 +7,10 @@ namespace Lpdf\Tests;
 use Lpdf\Engine\EngineException;
 use Lpdf\Engine\EngineOptions;
 use Lpdf\Engine\GeneratePdfOptions;
+use Lpdf\Engine\PdfSource;
 use Lpdf\Engine\RenderOptions;
 use Lpdf\Engine\Runner;
+use Lpdf\Engine\StampAttr;
 use Lpdf\L;
 use Lpdf\LCrossIndustryInvoice;
 use Lpdf\PdfEngine;
@@ -82,6 +84,30 @@ final class TimeoutTest extends TestCase
         LCrossIndustryInvoice::generatePdf($engine, self::MINIMAL, new GeneratePdfOptions(
             invoiceXml: '<rsm:CrossIndustryInvoice/>', createdOn: '2026-11-18T10:00:00Z',
         ));
+    }
+
+    /** Through `wasmtime`, as the render past its timeout: both runners name the work by its method alike. */
+    public function testASplitAMergeAndAStampPastTheTimeoutThrowNamingTheWork(): void
+    {
+        $engine = $this->standIn(self::SPIN_FOREVER, 1);
+        $source = new PdfSource(name: 'long.pdf', pdf: '%PDF-');
+        // The stand-in reads nothing, so any bytes stand for the PNG.
+        $stamp = new StampAttr(image: "\x89", page: '1', x: '0pt', y: '0pt', width: '1pt', height: '1pt');
+        $runs = [
+            ['The split', fn () => $engine->split($source, ['1'])],
+            ['The split', fn () => $engine->splitEvery($source, 1)],
+            ['The merge', fn () => $engine->merge([$source])],
+            ['The stamp', fn () => $engine->stamp('%PDF-', [$stamp])],
+        ];
+
+        foreach ($runs as [$work, $run]) {
+            try {
+                $run();
+                $this->fail("$work ran to its end");
+            } catch (EngineException $e) {
+                $this->assertSame("$work timed out after 1 second.", $e->getMessage());
+            }
+        }
     }
 
     public function testARenderWithATimeoutOf0RunsWithNoLimit(): void
