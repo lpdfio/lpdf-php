@@ -72,6 +72,12 @@ final class PdfEngine
      * Ask the engine what a license key is: valid, expired, for another product, and which
      * license and key it is.
      *
+     * `status` is one of `licensed`, `no_key`, `expired`, `released_after_term`, `version_mismatch`,
+     * `wrong_product`, `unknown_key`, `bad_signature` or `malformed`. A Community key carries
+     * `expires`, when it stops validating; a paid key carries `covers`, the end of its term: it
+     * works on every build of the engine released by then, and reads `released_after_term` on a
+     * later one.
+     *
      * The engine's own verdict, from the same code a render runs — so a `licensed` status means
      * PDFs come out without the attribution line here. A key the portal considers perfectly good
      * still reads `unknown_key` in a build that does not trust the key it was signed with, which
@@ -79,7 +85,7 @@ final class PdfEngine
      *
      * @param  string|null $key  The key to check, or null for the one set on this engine.
      * @return array{status: string, product?: string, tier?: string, expires?: string,
-     *               license?: string, key?: int}
+     *               covers?: string, license?: string, key?: int}
      *         `status` is always present; the rest only once the signature verified.
      */
     public function checkLicenseKey(?string $key = null): array
