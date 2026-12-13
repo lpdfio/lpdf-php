@@ -69,8 +69,8 @@ final class PdfEngine
     }
 
     /**
-     * Ask the engine what a license key is: valid, expired, for another product, and which
-     * license and key it is.
+     * Ask the engine what a license key is: valid, expired, released after a paid key's term,
+     * for another product, and which license and key it is.
      *
      * `status` is one of `licensed`, `no_key`, `expired`, `released_after_term`, `version_mismatch`,
      * `wrong_product`, `unknown_key`, `bad_signature` or `malformed`. A Community key carries
